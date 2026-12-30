@@ -135,8 +135,8 @@ if(n==='360')sx=Math.cos(u*6.283);if(n==='Backflip')a=-u*6.283;if(n==='Grab')a=-
 g.translate(0,80);g.scale(sx,sy);g.translate(0,-80);g.rotate(a);
 g.translate(-400*s,-440*s+80);g.scale(s,s);rig(n,Math.min(1,h*1.6));g.restore()}
 let ac,out,rev,noise,sea,stp,when,mute=false;
-const E=60/168/2,ROOT=[40,40,45,47,40,49,45,47],
-MEL=[71,0,76,0,80,78,76,0,73,76,71,0,68,0,71,0,69,0,73,76,81,0,80,78,78,0,75,71,78,0,0,0,71,0,76,0,80,81,83,0,80,0,76,73,80,78,76,0,73,0,76,73,69,0,73,76,75,0,73,75,78,0,75,0];
+const E=60/188/2,ROOT=[40,40,45,40,47,45,40,47],
+MEL=[64,64,68,71,73,74,73,71,76,0,76,74,71,73,68,0,69,69,73,76,78,79,78,76,76,0,80,0,76,74,73,71,78,78,0,78,75,71,75,78,76,76,0,76,73,69,73,76,83,80,76,71,80,76,71,68,71,71,73,75,76,78,80,81];
 function music(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=mute?0:.6;out.connect(ac.createDynamicsCompressor()).connect(ac.destination);
 const R=ac.sampleRate,buf=(n,sec,dec)=>{const b=ac.createBuffer(n,R*sec,R);for(let j=0;j<n;j++){const d=b.getChannelData(j);for(let i=0;i<d.length;i++)d[i]=rnd(-1,1)*(1-i/d.length)**dec}return b};
 rev=ac.createConvolver();rev.buffer=buf(2,2,3);const wet=ac.createGain();wet.gain.value=.45;rev.connect(wet).connect(out);noise=buf(1,1,0);const s=ac.createBufferSource(),f=ac.createBiquadFilter();sea=ac.createGain();s.buffer=noise;s.loop=true;f.frequency.value=600;sea.gain.value=0;s.connect(f).connect(sea).connect(out);s.start();setInterval(sched,25)}
@@ -146,12 +146,13 @@ function note(m,at,dur,vol,type='sawtooth',cut=2800,wet=1){const o=ac.createOsci
 function hit(type,freq,at,dur,vol,wet){const s=ac.createBufferSource();s.buffer=noise;env(s,type,freq,at,dur,vol,wet)}
 function sched(){if(!ac)return;sea.gain.setTargetAtTime(state==='play'?.05+.22*clamp(1-(p.x-wave())/500,0,1):0,ac.currentTime,.2);if(state!=='play')return;if(when<ac.currentTime)when=ac.currentTime+.05;
 while(when<ac.currentTime+.15){const i=stp%64,s=stp%8,bar=i/8|0,r=ROOT[bar];let j=i;while(!MEL[j])j--;
-if((stp/64|0)%2){note(MEL[j],when,.11,.12);note(MEL[j],when+E/2,.11,.08)}else if(MEL[i]){let n=1;while(n<4&&MEL[(i+n)%64]===0)n++;note(MEL[i],when,E*n+.25,.16)}
-note(r+[0,0,7,0,12,0,7,0][s],when,E*.9,.28,'triangle',700,0);
-if(s===2||s===6)for(const k of[12,bar===5?15:16,19])note(r+k,when,.09,.03,'square',1800);
-if(s%4===0)note(50,when,.18,.5,'sine',400,0).frequency.exponentialRampToValueAtTime(45,when+.12);
-if(s===2||s===3||s===6)hit('bandpass',1900,when,.14,s===3?.2:.38,1);
-hit('highpass',7000,when,.05,.1);
+note(MEL[j],when,.12,.13);note(MEL[j],when+E/2,.1,.1);note(MEL[j]-12,when,.13,.07,'square',1500,0);
+note(r+[0,0,4,7,9,10,9,7][s],when,E*.9,.3,'triangle',900,0);
+if(s%2)for(const k of[12,16,19])note(r+k,when,.07,.025,'square',2200);
+if(s%2===0)note(52,when,.14,.55,'sine',400,0).frequency.exponentialRampToValueAtTime(45,when+.1);
+if(s===2||s===3||s===6||(bar===7&&s>3)){hit('bandpass',1900,when,.12,.4,1);if(bar===7&&s>3)hit('bandpass',1900,when+E/2,.1,.25,1)}
+if(!i)hit('highpass',4000,when,1.2,.25,1);
+hit('highpass',7000,when,.04,.11);hit('highpass',8000,when+E/2,.03,.05);
 if(bar===7&&s===4)note(88,when,E*4,.09).frequency.exponentialRampToValueAtTime(82,when+E*4);
 stp++;when+=p&&p.boost>0?E*.8:E}}
 function sfx(k){if(!ac)return;const a=ac.currentTime,slide=(m,n,d,v,type)=>note(m,a,d,v,type,3000,0).frequency.exponentialRampToValueAtTime(440*2**((n-69)/12),a+d*.8),run=(l,gap,d,v,type,delay=0)=>l.forEach((m,i)=>note(m,a+delay+i*gap,d,v,type,5000));
